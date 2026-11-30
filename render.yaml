@@ -1,0 +1,10 @@
+services:
+  - type: web
+    name: civic-grievance-demo
+    runtime: docker
+    plan: free
+    envVars:
+      - key: GROQ_API_KEY
+        sync: false
+      - key: DEMO_PASSWORD
+        generateValue: true

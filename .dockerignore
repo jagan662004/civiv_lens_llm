@@ -1,0 +1,8 @@
+.env
+.env.*
+*.db
+grievances.db*
+__pycache__/
+.venv/
+node_modules/
+frontend/dist/
