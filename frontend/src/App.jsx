@@ -184,7 +184,17 @@ function App() {
       setLoading(false);
     }
   }
+  const locationRequest = useRef(0);
+
+  function dismissLocationPrompt() {
+    locationRequest.current += 1;
+    setLocationError("");
+    setLocationLoading(false);
+    setShowLocationModal(false);
+  }
+
   function getCurrentLocation() {
+    const request = ++locationRequest.current;
     if (!navigator.geolocation) {
       setLocationError("Geolocation is not supported by this browser.");
       return;
@@ -195,6 +205,7 @@ function App() {
 
     navigator.geolocation.getCurrentPosition(
       (position) => {
+        if (request !== locationRequest.current) return;
         setLocation({
           latitude: position.coords.latitude,
           longitude: position.coords.longitude,
@@ -204,13 +215,16 @@ function App() {
         setShowLocationModal(false);
       },
       (error) => {
-        setLocationError(error.message);
+        if (request !== locationRequest.current) return;
+        setLocationError(error.code === 3
+          ? "Location took too long. Try again or continue without location."
+          : error.message);
         setLocationLoading(false);
       },
       {
-        enableHighAccuracy: true,
-        timeout: 10000,
-        maximumAge: 0,
+        enableHighAccuracy: false,
+        timeout: 20000,
+        maximumAge: 60000,
       },
     );
   }
@@ -859,7 +873,7 @@ function App() {
             <button
               type="button"
               className="modal-close"
-              onClick={() => setShowLocationModal(false)}
+              onClick={dismissLocationPrompt}
             >
               ×
             </button>
@@ -893,7 +907,7 @@ function App() {
               className="secondary-button"
               onClick={() => {
                 setLocationSkipped(true);
-                setShowLocationModal(false);
+                dismissLocationPrompt();
               }}
             >
               Continue without location

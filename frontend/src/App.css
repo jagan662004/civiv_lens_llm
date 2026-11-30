@@ -2423,6 +2423,9 @@ button:disabled {
 }
 
 .location-modal {
+  max-height: calc(100dvh - 40px);
+  box-sizing: border-box;
+  overflow-y: auto;
   position: relative;
   width: 100%;
   max-width: 460px;
