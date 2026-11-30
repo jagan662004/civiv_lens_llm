@@ -14,6 +14,10 @@ import binascii
 
 from groq import APIStatusError, APIConnectionError
 
+# A pasted deployment secret can include a trailing newline.
+if "GROQ_API_KEY" in os.environ:
+    os.environ["GROQ_API_KEY"] = os.environ["GROQ_API_KEY"].strip()
+
 from backend.ai_analyze import groq_client
 from backend.main import app as api
 from backend.database import create_table
