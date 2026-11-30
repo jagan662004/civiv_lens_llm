@@ -1,5 +1,6 @@
 import os
 import secrets
+import threading
 from contextlib import asynccontextmanager
 
 from fastapi import FastAPI
@@ -11,6 +12,9 @@ from starlette.authentication import AuthenticationBackend
 import base64
 import binascii
 
+from groq import APIStatusError, APIConnectionError
+
+from backend.ai_analyze import groq_client
 from backend.main import app as api
 from backend.database import create_table
 
@@ -34,9 +38,24 @@ def challenge(conn, exc):
     return PlainTextResponse("Demo sign-in required", status_code=401,
                              headers={"WWW-Authenticate": 'Basic realm="Civic demo"'})
 
+def check_groq_connection():
+    try:
+        models = groq_client.with_options(timeout=8, max_retries=0).models.list()
+        available = any(model.id == "qwen/qwen3.8-27b" for model in models.data)
+        print(f"Groq connection check: reachable, configured model listed={available}", flush=True)
+    except APIStatusError as error:
+        print(f"Groq connection check: HTTP {error.status_code}", flush=True)
+    except APIConnectionError as error:
+        cause = error.__cause__
+        while cause and cause.__cause__:
+            cause = cause.__cause__
+        print(f"Groq connection check: {type(error).__name__}, cause={type(cause).__name__}", flush=True)
+
+
 @asynccontextmanager
 async def lifespan(app):
     create_table()
+    threading.Thread(target=check_groq_connection, daemon=True).start()
     yield
 
 app = FastAPI(lifespan=lifespan, docs_url=None, redoc_url=None, openapi_url=None)
